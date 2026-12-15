@@ -102,7 +102,7 @@ Policy and yank commands are offline administrative operations on the exclusivel
 | Policy revision | Reevaluate every affected pending version in this commit, even for a threshold-only change. No background gap. |
 | Promotion | Freeze `visible_at`, effective policy with source revisions and **all** eligible signatures at that instant, including those beyond quorum. Publish indexes and any staged artifacts together. |
 | Verified signature on visible | Deduplicate and record for audit. Recompute current pending-rule count for internal diagnostics only. Visibility and the approved evidence set stay frozen. |
-| Policy change after visibility | Apply to future decisions. Historical evidence and release visibility are unchanged. Use an explicit yank to withdraw trust. |
+| Policy change after visibility | Recompute the current eligible count for diagnostics only. Apply the new policy to future decisions. Historical evidence and release visibility are unchanged. Use an explicit yank to withdraw trust. |
 | Operator yank on pending or visible | Append one event, set terminal `yanked` and deindex atomically. Preserve prior evidence if any. Reject further writes. No unyank or delete. |
 
 Example with thresholds 2/1 and keys A,B. One A receipt promotes a prerelease immediately. A stable version with A stays pending. Revoking A leaves the prerelease verifiable. B alone cannot promote the stable version until the stable floor drops to one or another eligible key signs. An outsider signature survives for audit throughout.
@@ -113,7 +113,7 @@ One decision snapshot defines which signatures are valid for the immutable attes
 
 Store optional write-once `docs` (Markdown source) and `ai_index` (structured symbol data) slots after digest, schema, size and matching publisher checks. Store no arbitrary bundle. Return Markdown as escaped data inside JSON for safe text rendering, with raw HTML and active content disabled. No HTML route in this phase. The [sandbox rules](API_CONTRACT.md#rendering-boundary) apply before adding one. Never feed examples into a privileged interpreter. An inverted symbol lookup derives only from visible AI slots and must join against current state before returning a hit. Promotion, artifact attachment and yank update projections in the same transaction. Never publish a pending cache entry, validator, existence hint on GET or search count.
 
-Use content ETags and split mutable discovery from immutable proof and artifact bytes. Recheck eligibility before returning 304. Purge yanked resources from controlled caches, including aliases. Already delivered immutable bytes may survive a yank. Only the revalidating list can authorize a new resolution. See [cache semantics](API_CONTRACT.md#caching-and-responses).
+Use content ETags and split mutable discovery from immutable proof and artifact bytes. Recheck eligibility before returning 304. The deployment purges yanked resources from controlled caches, including aliases. The offline operator exports yank events through the local admin mode for this purpose. Already delivered immutable bytes may survive a yank. Only the revalidating list can authorize a new resolution. See [cache semantics](API_CONTRACT.md#caching-and-responses).
 
 ## Storage and execution
 
@@ -154,17 +154,17 @@ Annotation profiles are per declaration. **V** uses `@derive` for supported valu
 | 23 | github/metadata | 01,02,04,07,21 | I REST identity, tag traversal and asset selection |
 | 24 | github/evidence | 01,02,03,08,20,21,23 | I download, compare and recheck |
 | 25 | app/authenticate | 01,02,15,17,19,20 | I verified job identity |
-| 26 | ports/storage | 01,02 | V commands, views and receipts, I storage contract |
+| 26 | ports/storage | 01,02 | V commands, views (including local yank history) and receipts, I storage contract |
 | 27 | store/index | 02,05 | L keys, ordering, pending and symbol indexes |
 | 28 | store/decide | 01,02,04,11,12,26,27 | P transaction preconditions and change plan |
 | 29 | store/frames | 01,02,06,07,08,26 | C WAL, commit boundary and snapshot codec |
 | 30 | store/files | 01,29 | I synced writes and bounded reads |
-| 31 | store/recover | 01,02,27,28,29,30 | I validate, replay and rebuild |
+| 31 | store/recover | 01,02,04,05,09,10,13,14,27,28,29,30 | I validate rows, reverify proofs and artifacts, replay and rebuild |
 | 32 | store/local | 01,02,20,26,27,28,29,30,31 | I serialized Storage adapter |
 | 33 | app/publish | 01,02,04,05,13,20,25,26 | I publish orchestration |
 | 34 | app/sign | 01,02,09,10,26 | I verify stored payload and submit receipt |
 | 35 | app/attach | 01,02,14,20,25,26 | I authenticated artifact command |
-| 36 | app/admin | 01,02,04,26 | I operator-only policy and yank commands |
+| 36 | app/admin | 01,02,04,06,07,26 | I operator-only policy, yank and purge export |
 | 37 | app/query | 01,02,26 | I visibility-gated reads and health |
 | 38 | http/wire | 01,02,03,04,05,06,07,26 | C routes, parameters and DTOs |
 | 39 | http/response | 01,07,08 | C fault mapping, caching and content headers |
